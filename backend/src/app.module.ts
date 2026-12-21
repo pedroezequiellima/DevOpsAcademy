@@ -1,9 +1,6 @@
 import { Module } from '@nestjs/common';
-<<<<<<< HEAD
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-=======
->>>>>>> 4233c50 (feat(backend): estrutura inicial da API da plataforma de deploy)
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { ApplicationsModule } from './applications/applications.module.js';
@@ -33,12 +30,9 @@ import { WebhooksModule } from './webhooks/webhooks.module.js';
       }),
     }),
 
-<<<<<<< HEAD
     // Limite geral: 120 requisições por minuto por IP (login tem limite próprio, mais baixo).
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
 
-=======
->>>>>>> 4233c50 (feat(backend): estrutura inicial da API da plataforma de deploy)
     DatabaseModule,
     AuditModule,
     AuthModule,
@@ -48,9 +42,6 @@ import { WebhooksModule } from './webhooks/webhooks.module.js';
     WebhooksModule,
   ],
   controllers: [HealthController],
-<<<<<<< HEAD
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
-=======
->>>>>>> 4233c50 (feat(backend): estrutura inicial da API da plataforma de deploy)
 })
 export class AppModule {}
