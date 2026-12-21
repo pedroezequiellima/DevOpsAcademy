@@ -54,6 +54,71 @@ describe('Plataforma (e2e)', () => {
       .send(body);
   }
 
+  it('segurança: cabeçalhos, força bruta, cargo forjado e imagem de fora', async () => {
+    // helmet: cabeçalhos de segurança e sem "X-Powered-By: Express"
+    const health = await http.get('/health').expect(200);
+    expect(health.headers['x-powered-by']).toBeUndefined();
+    expect(health.headers['x-content-type-options']).toBe('nosniff');
+
+    // mandar "role": "ADMIN" no cadastro é ignorado
+    await http
+      .post('/auth/register')
+      .send({
+        name: 'Ana',
+        email: 'ana@terabits.com',
+        password: 'senha-forte-123',
+      })
+      .expect(201);
+    const forged = await http
+      .post('/auth/register')
+      .send({
+        name: 'Eve',
+        email: 'eve@x.com',
+        password: 'senha-forte-123',
+        role: 'ADMIN',
+      })
+      .expect(201);
+    expect(forged.body.role).toBe('DEV');
+
+    // imagem fora do registry permitido (ghcr.io/) é recusada
+    const login = await http
+      .post('/auth/login')
+      .send({ email: 'eve@x.com', password: 'senha-forte-123' })
+      .expect(200);
+    const auth = `Bearer ${login.body.accessToken}`;
+    const created = await http
+      .post('/applications')
+      .set('Authorization', auth)
+      .send({
+        name: 'app-eve',
+        repoUrl: 'https://github.com/eve/app',
+        port: 80,
+      })
+      .expect(201);
+    await http
+      .post(`/applications/${created.body.id}/deployments`)
+      .set('Authorization', auth)
+      .send({ imageTag: 'docker.io/hacker/minerador:latest' })
+      .expect(400);
+    const history = await http
+      .get(`/applications/${created.body.id}/deployments`)
+      .set('Authorization', auth)
+      .expect(200);
+    expect(history.body).toEqual([]);
+
+    // força bruta no login: depois de 5 tentativas no minuto, 429
+    for (let i = 0; i < 4; i++) {
+      await http
+        .post('/auth/login')
+        .send({ email: 'ana@terabits.com', password: 'chute' })
+        .expect(401);
+    }
+    await http
+      .post('/auth/login')
+      .send({ email: 'ana@terabits.com', password: 'chute' })
+      .expect(429);
+  });
+
   it('health é público; o resto exige login', async () => {
     await http.get('/health').expect(200);
     await http.get('/applications').expect(401);

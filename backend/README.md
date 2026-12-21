@@ -5,6 +5,8 @@ API da plataforma de deploy da Terabits (Projeto Integrador). Ela é o "gerente"
 > **Status atual:** a API está completa e testada, mas guarda os dados **em memória** e o deploy é **simulado**.
 > - A ligação com o PostgreSQL é feita pela pessoa do banco: [docs/INTEGRACAO-BANCO.md](docs/INTEGRACAO-BANCO.md)
 > - A ligação com Docker/K3s e com o GitHub Actions é feita pela Infra: [docs/INTEGRACAO-INFRA.md](docs/INTEGRACAO-INFRA.md)
+>
+> **Segurança:** o que está protegido, a varredura feita e o checklist de produção estão em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
 **Stack:** Node.js 24 · NestJS 12 · TypeScript · Zod (validação) · `@nestjs/authentication` (JWT) · Swagger · Vitest
 
@@ -64,7 +66,7 @@ Detalhes de cada campo estão no Swagger.
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/health` | **Pública.** A API está no ar? |
-| POST | `/auth/register` | **Pública.** Cadastro `{ name, email, password }` |
+| POST | `/auth/register` | Cadastro `{ name, email, password }`. Aberto em desenvolvimento; em produção, só um ADMIN logado cadastra (ver [segurança](docs/SEGURANCA.md)) |
 | POST | `/auth/login` | **Pública.** Login `{ email, password }` → `{ accessToken, expiresIn, user }` |
 | GET | `/auth/me` | Dados do usuário logado |
 | POST | `/applications` | Cadastra uma app `{ name, repoUrl, branch?, port, domain? }` |
@@ -82,7 +84,15 @@ Detalhes de cada campo estão no Swagger.
 | GET | `/audit-logs` | Quem fez o quê (ADMIN vê tudo, DEV vê só as próprias ações) |
 | POST | `/webhooks/github` | **Pública, mas exige assinatura.** Chamada pelo GitHub Actions #2 |
 
-**Códigos de resposta:** `400` dado inválido · `401` sem login ou token inválido · `404` não existe **ou não é sua** · `409` conflito (nome/e-mail/domínio já usado, rollback impossível).
+**Códigos de resposta:** `400` dado inválido · `401` sem login ou token inválido · `403` sem permissão (ex.: cadastro fechado) · `404` não existe **ou não é sua** · `409` conflito (nome/e-mail/domínio já usado, rollback impossível) · `429` tentativas demais (espere 1 minuto).
+
+### Para o pessoal do frontend
+
+- A URL da API vem de uma variável (ex.: `NEXT_PUBLIC_API_URL=http://localhost:3000`).
+- Depois do login, guarde o `accessToken` e mande em toda chamada: `Authorization: Bearer <token>`.
+- Resposta `401` significa que o token expirou: mande pra tela de login.
+- O endereço do painel precisa estar no `CORS_ORIGIN` do `.env` do backend (padrão `http://localhost:3001`, então rode o Next na porta 3001).
+- O formato exato de cada rota está no Swagger (`/docs`).
 
 **Exemplos de dados**
 - `name` da app: `minha-api` (minúsculas, números e hífen, de 3 a 50 caracteres; vira o nome do container)
@@ -165,7 +175,7 @@ Nenhuma regra de negócio muda.
 
 - **Camada de dados separada por contratos** (`repositories.ts`), pra que backend e banco possam ser feitos em paralelo por pessoas diferentes.
 - **Os ids são UUID**, iguais em memória e no Postgres.
-- **O primeiro usuário cadastrado vira ADMIN** e os outros entram como DEV. Assim não precisa de script pra criar o admin.
+- **O primeiro usuário cadastrado vira ADMIN** e os outros entram como DEV. Assim não precisa de script pra criar o admin. Em produção, só o `ADMIN_EMAIL` pode ser esse primeiro, e o cadastro fica fechado (só ADMIN cria contas).
 - **Sem refresh token:** o token dura `JWT_TTL` (padrão 1h) e depois o usuário faz login de novo. É mais simples e não precisa guardar tokens no banco.
 - **A senha nunca sai do repositório.** Só `findCredentials()` devolve o hash, e só o login usa. O login demora o mesmo tempo com e-mail existente ou não, pra não denunciar quais e-mails estão cadastrados.
 - **O webhook é assinado com HMAC-SHA256**, no mesmo formato do GitHub (`X-Hub-Signature-256`), e a assinatura é conferida antes de ler o corpo.
@@ -178,5 +188,5 @@ Nenhuma regra de negócio muda.
 - [ ] **Infra:** implementar o `ContainerRuntime` real e configurar o GitHub Actions #2 ([guia](docs/INTEGRACAO-INFRA.md))
 - [ ] Rota pra ADMIN mudar o cargo de usuários
 - [ ] Logs em tempo real (Server-Sent Events) pra aba Logs do painel
-- [ ] Limite de tentativas de login (`@nestjs/throttler`)
+- [ ] Riscos ainda abertos (segredo de webhook por app, posse do repositório, domínios): ver [docs/SEGURANCA.md](docs/SEGURANCA.md#5-riscos-conhecidos-e-próximos-passos)
 - [ ] Métricas para o Prometheus

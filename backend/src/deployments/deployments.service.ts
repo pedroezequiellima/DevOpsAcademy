@@ -1,10 +1,13 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApplicationsService } from '../applications/applications.service.js';
+import { allowedImagePrefixes, type Env } from '../config/env.js';
 import { AuditService, type Actor } from '../audit/audit.service.js';
 import type { Application, Deployment, User } from '../database/entities.js';
 import { DeploymentsRepository } from '../database/repositories.js';
@@ -21,6 +24,7 @@ export class DeploymentsService {
     private readonly envVars: EnvVarsService,
     private readonly runtime: ContainerRuntime,
     private readonly audit: AuditService,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   async history(user: User, applicationId: string) {
@@ -61,6 +65,19 @@ export class DeploymentsService {
     actor: Actor,
     action: 'DEPLOY' | 'ROLLBACK',
   ) {
+    // Só publica imagens do registry permitido (ex.: ghcr.io/terabits/),
+    // para ninguém rodar uma imagem qualquer da internet no nosso servidor.
+    const prefixes = allowedImagePrefixes({
+      ALLOWED_IMAGE_PREFIXES: this.config.get('ALLOWED_IMAGE_PREFIXES', {
+        infer: true,
+      }),
+    });
+    if (!prefixes.some((prefix) => imageTag.toLowerCase().startsWith(prefix))) {
+      throw new BadRequestException(
+        `Imagem não permitida. Use uma imagem que comece com: ${prefixes.join(', ')}`,
+      );
+    }
+
     const deployment = await this.deployments.create({
       applicationId: app.id,
       imageTag,

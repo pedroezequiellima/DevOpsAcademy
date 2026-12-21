@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { ApplicationsModule } from './applications/applications.module.js';
@@ -28,6 +30,9 @@ import { WebhooksModule } from './webhooks/webhooks.module.js';
       }),
     }),
 
+    // Limite geral: 120 requisições por minuto por IP (login tem limite próprio, mais baixo).
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+
     DatabaseModule,
     AuditModule,
     AuthModule,
@@ -37,5 +42,6 @@ import { WebhooksModule } from './webhooks/webhooks.module.js';
     WebhooksModule,
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
