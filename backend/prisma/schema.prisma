@@ -1,0 +1,112 @@
+// Contrato do banco (guia do projeto, seção 4) — Prisma 6.
+// Código em camelCase; colunas no banco em snake_case via @map/@@map.
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// DATABASE_URL vem do ambiente: .env (dev) ou testEnv (e2e).
+// Não alterar: o compose e o guia já fixam esse valor.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  DEV
+}
+
+enum DeploymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum AuditAction {
+  APP_CREATED
+  APP_UPDATED
+  APP_DELETED
+  ENV_VAR_SET
+  ENV_VAR_DELETED
+  DEPLOY
+  ROLLBACK
+}
+
+// E-mail único (o backend sempre normaliza para minúsculas).
+// passwordHash só é lido por findCredentials; jamais retornado pela API.
+model User {
+  id           String        @id @default(uuid()) @db.Uuid
+  name         String
+  email        String        @unique
+  passwordHash String        @map("senha")
+  role         Role          @default(DEV) @map("cargo")
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  applications Application[]
+
+  @@map("users")
+}
+
+// domain é nullable: vários NULL são permitidos, mas domínios repetidos não.
+// O índice (repo_url, branch) é usado pelo webhook para localizar a aplicação.
+model Application {
+  id          String       @id @default(uuid()) @db.Uuid
+  name        String       @unique
+  repoUrl     String       @map("repo_url")
+  branch      String       @default("main")
+  port        Int          @map("porta")
+  domain      String?      @unique @map("dominio")
+  userId      String       @map("user_id") @db.Uuid
+  user        User         @relation(fields: [userId], references: [id])
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  envVars     EnvVar[]
+  deployments Deployment[]
+
+  @@index([repoUrl, branch])
+  @@map("applications")
+}
+
+// @db.Text porque o valor cifrado pode ser longo; sempre ciphertext.
+// Cascade: apagar a aplicação remove suas variáveis.
+// @@unique([applicationId, key]) é a chave usada pelo upsert do repositório.
+model EnvVar {
+  id            String      @id @default(uuid()) @db.Uuid
+  key           String      @map("chave")
+  value         String      @map("valor") @db.Text // SEMPRE o texto criptografado
+  applicationId String      @map("application_id") @db.Uuid
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([applicationId, key])
+  @@map("env_vars")
+}
+
+// Histórico de deploys; o repositório ordena do mais novo para o mais antigo
+// (o rollback depende dessa ordem). Cascade: apagar a app remove o histórico.
+model Deployment {
+  id            String           @id @default(uuid()) @db.Uuid
+  imageTag      String           @map("image_tag")
+  status        DeploymentStatus
+  applicationId String           @map("application_id") @db.Uuid
+  application   Application      @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  createdAt     DateTime         @default(now()) @map("data") @db.Timestamptz(3)
+
+  @@index([applicationId, createdAt])
+  @@map("deployments")
+}
+
+// Histórico em texto: sem FK para users, sobrevive à exclusão de usuários.
+// user guarda o e-mail ou "github-actions"; details pode ser longo (@db.Text).
+model AuditLog {
+  id        String      @id @default(uuid()) @db.Uuid
+  user      String      @map("usuario") // e-mail ou "github-actions" (sem FK)
+  action    AuditAction @map("acao")
+  details   String      @map("detalhes") @db.Text
+  createdAt DateTime    @default(now()) @map("data_hora") @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}

@@ -2,9 +2,10 @@
 
 API da plataforma de deploy da Terabits (Projeto Integrador). Ela é o "gerente" do sistema: cuida do login, cadastra as aplicações, guarda as variáveis de ambiente criptografadas, recebe o aviso do GitHub Actions e manda fazer o deploy ou o rollback.
 
-> **Status atual:** a API está completa e testada, mas guarda os dados **em memória** e o deploy é **simulado**.
-> - A ligação com o PostgreSQL é feita pela pessoa do banco: [docs/INTEGRACAO-BANCO.md](docs/INTEGRACAO-BANCO.md)
+> **Status atual:** a API está completa e testada, com dados persistidos no **PostgreSQL via Prisma**, mas o deploy ainda é **simulado**.
+> - Integração com o banco concluída: [guia](docs/INTEGRACAO-BANCO.md) e [registro da execução](docs/INTEGRACAO-BANCO-EXECUCAO.md)
 > - A ligação com Docker/K3s e com o GitHub Actions é feita pela Infra: [docs/INTEGRACAO-INFRA.md](docs/INTEGRACAO-INFRA.md)
+> - Visão geral e passos seguintes do projeto: [../PROXIMOS-PASSOS.md](../PROXIMOS-PASSOS.md)
 >
 > **Segurança:** o que está protegido, a varredura feita e o checklist de produção estão em [docs/SEGURANCA.md](docs/SEGURANCA.md).
 
@@ -24,8 +25,13 @@ npm install
 cp .env.example .env
 #    Abra o .env e troque JWT_SECRET, ENCRYPTION_KEY e WEBHOOK_SECRET por valores aleatórios:
 #    node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+#    Os valores de POSTGRES_* devem bater com o DATABASE_URL (padrão: terabits:terabits@localhost:5432/terabits_deploy)
 
-# 2. Suba em modo desenvolvimento (reinicia sozinho ao salvar)
+# 2. Suba o PostgreSQL local (porta 5432, volume persistente) e aplique as migrations
+docker compose up -d
+npx prisma migrate deploy
+
+# 3. Suba em modo desenvolvimento (reinicia sozinho ao salvar)
 npm run start:dev
 ```
 
@@ -34,6 +40,7 @@ npm run start:dev
 - Health check: http://localhost:3000/health
 
 Se faltar alguma variável no `.env`, a API não sobe e o terminal mostra qual variável está errada.
+O `.env` é gitignored: **nunca** o commite.
 
 ### Comandos
 
@@ -41,8 +48,12 @@ Se faltar alguma variável no `.env`, a API não sobe e o terminal mostra qual v
 |---|---|
 | `npm run start:dev` | Sobe a API em modo desenvolvimento |
 | `npm run build` e depois `npm run start:prod` | Compila e roda a versão de produção (`dist/main.js`) |
+| `docker compose up -d` / `down` | Sobe/para o PostgreSQL local do `docker-compose.yml` |
+| `npx prisma migrate dev` | Cria e aplica uma nova migration ao alterar `prisma/schema.prisma` (gera o client) |
+| `npx prisma migrate deploy` | Aplica migrations já existentes (dev, testes e CI; não cria arquivo novo) |
+| `npx prisma migrate status` | Mostra se o banco está atualizado |
 | `npm test` | Testes unitários (criptografia, assinatura do webhook) |
-| `npm run test:e2e` | Teste de ponta a ponta: cadastro → app → variáveis → deploy → rollback → auditoria |
+| `npm run test:e2e` | Teste de ponta a ponta: cadastro → app → variáveis → deploy → rollback → auditoria (usa o banco isolado `terabits_deploy_test`, definido em `vitest.env.ts`) |
 | `npm run lint` | Verificação de qualidade do código |
 | `npm run format` | Formata o código (Prettier) |
 
@@ -54,7 +65,7 @@ Se faltar alguma variável no `.env`, a API não sobe e o terminal mostra qual v
 4. Clique em **Authorize** (cadeado no topo) e cole o token
 5. Agora todas as rotas funcionam: crie uma aplicação, defina variáveis, faça um deploy manual etc.
 
-> Como os dados estão em memória, **tudo some quando a API reinicia**. Isso é esperado até o banco ser ligado.
+> Os dados ficam persistidos no PostgreSQL (`terabits_deploy`), então continuam lá após reiniciar a API. Os testes e2e usam o banco separado `terabits_deploy_test` e limpam as tabelas antes de cada caso, sem tocar no banco de desenvolvimento.
 
 ---
 
@@ -114,7 +125,11 @@ src/
 │   ├── entities.ts         #   formato das 5 tabelas
 │   ├── repositories.ts     #   contratos: o que dá pra salvar/buscar
 │   ├── errors.ts           #   UniqueConstraintError
-│   ├── in-memory/          #   implementação temporária em memória
+│   ├── prisma/             #   implementação em PostgreSQL (Prisma 6)
+│   │   ├── prisma.service.ts  #   PrismaClient + ciclo de vida da conexão
+│   │   ├── errors.ts          #   P2002 → erro de domínio; P2025 → null/false
+│   │   └── *.repository.ts    #   os 5 repositórios + helper de erros
+│   ├── in-memory/          #   implementação antiga em memória (referência)
 │   └── database.module.ts  #   ÚNICO lugar que escolhe memória ou Prisma
 ├── auth/                   # cadastro, login, JWT
 ├── applications/           # CRUD de aplicações + regra de quem pode ver o quê
@@ -125,6 +140,11 @@ src/
 ├── audit/                  # registro de auditoria
 └── health/                 # /health
 test/platform.e2e-spec.ts   # teste do fluxo completo
+
+prisma/
+├── schema.prisma           # 5 tabelas + enums (mapeados para snake_case)
+└── migrations/             # SQL versionado aplicado com migrate dev/deploy
+docker-compose.yml          # PostgreSQL 17 local (credenciais via .env)
 ```
 
 Cada módulo segue o padrão do NestJS:
@@ -144,9 +164,9 @@ Frontend ───▶ │ controllers → services              │
               │  Repositories       ContainerRuntime│
               └──────┼──────────────────┼───────────┘
                      ▼                  ▼
-          hoje: memória          hoje: simulado
-          depois: Prisma +       depois: Docker / K3s
-          PostgreSQL (banco)     na VPS (Infra)
+       hoje: Prisma + PostgreSQL   hoje: simulado
+       (ligado ✅)                 depois: Docker / K3s
+                                   na VPS (Infra)
 ```
 
 Pra trocar a implementação, basta mudar uma linha:
@@ -184,8 +204,8 @@ Nenhuma regra de negócio muda.
 
 ## Próximos passos
 
-- [ ] **Banco:** implementar os repositórios com Prisma ([guia](docs/INTEGRACAO-BANCO.md))
-- [ ] **Infra:** implementar o `ContainerRuntime` real e configurar o GitHub Actions #2 ([guia](docs/INTEGRACAO-INFRA.md))
+- [x] **Banco:** implementar os repositórios com Prisma ([guia](docs/INTEGRACAO-BANCO.md), [execução](docs/INTEGRACAO-BANCO-EXECUCAO.md))
+- [ ] **Infra:** implementar o `ContainerRuntime` real e configurar o GitHub Actions #2 ([guia](docs/INTEGRACAO-INFRA.md), [próximos passos](../PROXIMOS-PASSOS.md))
 - [ ] Rota pra ADMIN mudar o cargo de usuários
 - [ ] Logs em tempo real (Server-Sent Events) pra aba Logs do painel
 - [ ] Riscos ainda abertos (segredo de webhook por app, posse do repositório, domínios): ver [docs/SEGURANCA.md](docs/SEGURANCA.md#5-riscos-conhecidos-e-próximos-passos)
