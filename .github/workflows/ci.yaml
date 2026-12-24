@@ -1,0 +1,190 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  # 1. Regras de branch e título do PR
+  gitflow:
+    name: Padrão de branch e PR
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Valores vindos do PR entram por env (evita injeção de script)
+      - name: Validar nome da branch e título
+        env:
+          BRANCH: ${{ github.head_ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! [[ "$BRANCH" =~ ^((feat|fix|chore|docs|refactor|test|ci|hotfix)/[a-z0-9._-]+|dependabot/.+)$ ]]; then
+            echo "::error::Nome de branch inválido. Use tipo/descricao, ex: feat/tela-login"
+            exit 1
+          fi
+          if ! [[ "$TITLE" =~ ^(feat|fix|chore|docs|refactor|test|ci|build|perf)(\([a-z0-9-]+\))?!?:\ .+ ]]; then
+            echo "::error::Título fora do Conventional Commits, ex: feat(frontend): cria tela de login"
+            exit 1
+          fi
+
+  # 2. Verificação simples de segurança (roda antes de tudo que executa código)
+  security:
+    name: Segurança
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Bloquear .env e chaves versionados
+        run: |
+          FOUND=$(git ls-files | grep -E '(^|/)(\.env(\.[^/]+)?|id_rsa|id_ed25519|[^/]+\.(pem|key|p12|pfx))$' | grep -vE '\.example$' || true)
+          if [ -n "$FOUND" ]; then
+            echo "::error::Arquivos sensíveis versionados:"
+            echo "$FOUND"
+            exit 1
+          fi
+
+      - name: Procurar segredos no histórico (Gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git /repo --redact --verbose
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Auditar dependências de produção
+        run: |
+          status=0
+          for app in backend frontend; do
+            echo "== $app"
+            (cd "$app" && npm audit --omit=dev --audit-level=high) || status=1
+          done
+          exit $status
+
+      # Repositório privado exige licença do GitHub para esta action
+      - name: Revisar dependências novas do PR
+        if: github.event_name == 'pull_request' && github.event.repository.visibility == 'public'
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        with:
+          fail-on-severity: high
+
+  # 3. Backend: lint, build, testes unitários e e2e com PostgreSQL real
+  backend:
+    name: Backend
+    needs: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # Credenciais descartáveis, só existem durante o job
+          POSTGRES_USER: terabits
+          POSTGRES_PASSWORD: terabits
+          POSTGRES_DB: terabits_deploy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U terabits -d terabits_deploy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://terabits:terabits@localhost:5432/terabits_deploy_test?schema=public
+      TEST_DATABASE_URL: postgresql://terabits:terabits@localhost:5432/terabits_deploy_test?schema=public
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npx prisma migrate deploy
+      - run: npm run test:e2e
+
+  # 4. Frontend: lint, testes (quando existirem) e build
+  frontend:
+    name: Frontend
+    needs: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test --if-present
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:3001
+
+  # 5. Dockerfiles e compose da raiz (só constrói, não publica)
+  docker:
+    name: Docker Compose
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      POSTGRES_USER: terabits
+      POSTGRES_PASSWORD: ci_only_password
+      POSTGRES_DB: devops_academy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Criar .env temporários a partir dos exemplos
+        run: |
+          for dir in . backend frontend; do
+            if [ -f "$dir/.env.example" ]; then cp "$dir/.env.example" "$dir/.env"; fi
+          done
+      - run: docker compose config --quiet
+      - run: docker compose build
+
+  # Único check obrigatório na proteção da main
+  ci-ok:
+    name: CI OK
+    if: always()
+    needs: [gitflow, security, backend, frontend, docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Conferir resultado dos jobs
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = "false"
