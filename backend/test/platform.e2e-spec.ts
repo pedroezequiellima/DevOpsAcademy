@@ -7,6 +7,7 @@ import { AppModule } from '../src/app.module.js';
 import { setupApp } from '../src/setup-app.js';
 import { sign } from '../src/webhooks/webhook-signature.js';
 import { testEnv } from '../vitest.env.js';
+import { PrismaService } from '../src/database/prisma/prisma.service.js';
 
 /**
  * Fluxo completo da plataforma, do jeito que o frontend e o GitHub Actions vão usar:
@@ -26,6 +27,14 @@ describe('Plataforma (e2e)', () => {
       moduleRef.createNestApplication({ rawBody: true, logger: false }),
     );
     await app.init();
+    // Limpa o banco de testes antes de cada caso (filhos antes do pai):
+    // os testes assumem estado vazio, inclusive para "primeiro usuário = ADMIN".
+    const prisma = app.get(PrismaService);
+    await prisma.auditLog.deleteMany();
+    await prisma.deployment.deleteMany();
+    await prisma.envVar.deleteMany();
+    await prisma.application.deleteMany();
+    await prisma.user.deleteMany();
     http = request(app.getHttpServer());
   });
 
