@@ -176,6 +176,48 @@ jobs:
       - run: docker compose config --quiet
       - run: docker compose build
 
+  # 6. Publica as imagens no GHCR somente após merge na main
+  publish:
+    name: Publicar no GHCR
+    needs: docker
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build e push - Backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: |
+            ghcr.io/pedroezequiellima/devopsacademy-backend:latest
+            ghcr.io/pedroezequiellima/devopsacademy-backend:${{ github.sha }}
+
+      - name: Build e push - Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_URL=${{ vars.NEXT_PUBLIC_API_URL || 'http://localhost:3001' }}
+          tags: |
+            ghcr.io/pedroezequiellima/devopsacademy-frontend:latest
+            ghcr.io/pedroezequiellima/devopsacademy-frontend:${{ github.sha }}
+
   # Único check obrigatório na proteção da main
   ci-ok:
     name: CI OK
