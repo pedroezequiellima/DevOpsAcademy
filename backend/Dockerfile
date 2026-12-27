@@ -20,6 +20,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 
 # Client gerado pelo Prisma no estágio de build
 COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/dist ./dist
 
 USER node
