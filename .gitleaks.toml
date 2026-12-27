@@ -1,0 +1,13 @@
+title = "Gitleaks config - DevOpsAcademy"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Arquivos de exemplo e dados ficticios de teste"
+paths = [
+  '''^backend/\.env\.example$''',
+  '''^backend/vitest\.env\.ts$''',
+  '''^backend/src/auth/auth\.service\.spec\.ts$''',
+  '''^backend/test/platform\.e2e-spec\.ts$''',
+]
