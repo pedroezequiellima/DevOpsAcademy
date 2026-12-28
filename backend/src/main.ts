@@ -13,7 +13,7 @@ const showDocs = swaggerEnabled({
   SWAGGER_ENABLED: config.get('SWAGGER_ENABLED', { infer: true }),
 });
 
-// Documentação automática de todas as rotas: http://localhost:3000/docs
+// Documentação automática de todas as rotas: http://localhost:3001/docs
 // Desligada em produção por padrão (não expor o mapa da API para qualquer um).
 if (showDocs) {
   const swaggerConfig = new DocumentBuilder()

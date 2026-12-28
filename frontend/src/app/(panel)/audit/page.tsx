@@ -1,60 +1,42 @@
 "use client";
 
 import { useState } from "react";
+import { EmptyState, ErrorMessage } from "@/components/ui/Feedback";
+import { useResource } from "@/hooks/useResource";
+import { formatDate } from "@/services/format";
+import { listAuditLogs } from "@/services/platform";
+import type { AuditAction } from "@/types";
 
-interface AuditItem {
-  id: string;
-  usuario: string;
-  acao: "DEPLOY" | "ROLLBACK" | "ENV_UPDATE" | "APP_CREATED";
-  detalhes: string;
-  data_hora: string;
-}
+const GREEN = "border-emerald-900 bg-emerald-950/40 text-emerald-400";
+const AMBER = "border-amber-900 bg-amber-950/40 text-amber-300";
+const BLUE = "border-blue-900 bg-blue-950/40 text-blue-400";
+const GRAY = "border-neutral-700 bg-neutral-900 text-neutral-300";
 
-const AUDIT_LOGS: AuditItem[] = [
-  {
-    id: "1",
-    usuario: "Jamilly",
-    acao: "DEPLOY",
-    detalhes: "Publicou terabits-api versão ghcr.io/terabits/api:a4f91c2",
-    data_hora: "26/12/2026 21:40",
-  },
-  {
-    id: "2",
-    usuario: "Daniel",
-    acao: "ROLLBACK",
-    detalhes: "Reverteu worker-faturamento para a tag estável v1.4.2",
-    data_hora: "26/12/2026 20:15",
-  },
-  {
-    id: "3",
-    usuario: "Jamilly",
-    acao: "ENV_UPDATE",
-    detalhes: "Atualizou variável criptografada DATABASE_URL em portal-clientes",
-    data_hora: "26/12/2026 18:05",
-  },
-  {
-    id: "4",
-    usuario: "Fulano",
-    acao: "APP_CREATED",
-    detalhes: "Cadastrou a aplicação portal-clientes (branch production)",
-    data_hora: "25/12/2026 15:30",
-  },
-];
-
-const badgeStyles: Record<AuditItem["acao"], string> = {
-  DEPLOY: "border-emerald-900 bg-emerald-950/40 text-emerald-400",
-  ROLLBACK: "border-amber-900 bg-amber-950/40 text-amber-300",
-  ENV_UPDATE: "border-blue-900 bg-blue-950/40 text-blue-400",
-  APP_CREATED: "border-neutral-700 bg-neutral-900 text-neutral-300",
+const acoes: Record<AuditAction, { label: string; style: string }> = {
+  DEPLOY: { label: "Deploy", style: GREEN },
+  ROLLBACK: { label: "Rollback", style: AMBER },
+  ENV_VAR_SET: { label: "Variável salva", style: BLUE },
+  ENV_VAR_DELETED: { label: "Variável removida", style: BLUE },
+  APP_CREATED: { label: "App criado", style: GRAY },
+  APP_UPDATED: { label: "App alterado", style: GRAY },
+  APP_DELETED: { label: "App removido", style: GRAY },
 };
 
-export default function AuditPage() {
-  const [filtro, setFiltro] = useState<string>("TODOS");
+const filtros: { label: string; acoes: AuditAction[] | null }[] = [
+  { label: "Todos", acoes: null },
+  { label: "Deploys", acoes: ["DEPLOY"] },
+  { label: "Rollbacks", acoes: ["ROLLBACK"] },
+  { label: "Variáveis", acoes: ["ENV_VAR_SET", "ENV_VAR_DELETED"] },
+  { label: "Aplicações", acoes: ["APP_CREATED", "APP_UPDATED", "APP_DELETED"] },
+];
 
-  const logsFiltrados =
-    filtro === "TODOS"
-      ? AUDIT_LOGS
-      : AUDIT_LOGS.filter((item) => item.acao === filtro);
+export default function AuditPage() {
+  const [filtro, setFiltro] = useState(filtros[0]);
+  const { data: logs, error } = useResource(listAuditLogs);
+
+  const logsFiltrados = (logs ?? []).filter(
+    (log) => !filtro.acoes || filtro.acoes.includes(log.action)
+  );
 
   return (
     <section className="space-y-6">
@@ -69,9 +51,9 @@ export default function AuditPage() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {["TODOS", "DEPLOY", "ROLLBACK", "ENV_UPDATE"].map((tipo) => (
+          {filtros.map((tipo) => (
             <button
-              key={tipo}
+              key={tipo.label}
               type="button"
               onClick={() => setFiltro(tipo)}
               className={`cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition ${
@@ -80,40 +62,48 @@ export default function AuditPage() {
                   : "border-neutral-800 bg-[#0A0A0A] text-neutral-400 hover:border-neutral-600 hover:text-white"
               }`}
             >
-              {tipo}
+              {tipo.label}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-neutral-800 bg-[#0A0A0A]">
-        <ul className="divide-y divide-neutral-800">
-          {logsFiltrados.map((item) => (
-            <li
-              key={item.id}
-              className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-sm font-medium text-white">
-                    {item.usuario}
-                  </span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 font-mono text-[11px] ${badgeStyles[item.acao]}`}
-                  >
-                    {item.acao}
-                  </span>
-                </div>
-                <p className="text-sm text-neutral-400">{item.detalhes}</p>
-              </div>
+      <ErrorMessage>{error}</ErrorMessage>
 
-              <span className="shrink-0 font-mono text-xs text-neutral-500">
-                {item.data_hora}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      {!logs ? (
+        !error && <p className="text-sm text-neutral-400">Carregando auditoria...</p>
+      ) : logsFiltrados.length === 0 ? (
+        <EmptyState>Nenhum registro encontrado.</EmptyState>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-neutral-800 bg-[#0A0A0A]">
+          <ul className="divide-y divide-neutral-800">
+            {logsFiltrados.map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="text-sm font-medium text-white">
+                      {item.user}
+                    </span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 font-mono text-[11px] ${acoes[item.action].style}`}
+                    >
+                      {acoes[item.action].label}
+                    </span>
+                  </div>
+                  <p className="text-sm text-neutral-400">{item.details}</p>
+                </div>
+
+                <span className="shrink-0 font-mono text-xs text-neutral-500">
+                  {formatDate(item.createdAt)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

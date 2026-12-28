@@ -28,16 +28,16 @@ cp .env.example .env
 #    Os valores de POSTGRES_* devem bater com o DATABASE_URL (padrão: terabits:terabits@localhost:5432/terabits_deploy)
 
 # 2. Suba o PostgreSQL local (porta 5432, volume persistente) e aplique as migrations
-docker compose up -d
+docker compose --env-file .env -f ../docker-compose.yaml up -d postgres
 npx prisma migrate deploy
 
 # 3. Suba em modo desenvolvimento (reinicia sozinho ao salvar)
 npm run start:dev
 ```
 
-- API: http://localhost:3000
-- **Swagger (documentação interativa de todas as rotas):** http://localhost:3000/docs
-- Health check: http://localhost:3000/health
+- API: http://localhost:3001
+- **Swagger (documentação interativa de todas as rotas):** http://localhost:3001/docs
+- Health check: http://localhost:3001/health
 
 Se faltar alguma variável no `.env`, a API não sobe e o terminal mostra qual variável está errada.
 O `.env` é gitignored: **nunca** o commite.
@@ -48,7 +48,7 @@ O `.env` é gitignored: **nunca** o commite.
 |---|---|
 | `npm run start:dev` | Sobe a API em modo desenvolvimento |
 | `npm run build` e depois `npm run start:prod` | Compila e roda a versão de produção (`dist/main.js`) |
-| `docker compose up -d` / `down` | Sobe/para o PostgreSQL local do `docker-compose.yml` |
+| `docker compose --env-file .env -f ../docker-compose.yaml up -d postgres` | Sobe o PostgreSQL local do `docker-compose.yaml` da raiz |
 | `npx prisma migrate dev` | Cria e aplica uma nova migration ao alterar `prisma/schema.prisma` (gera o client) |
 | `npx prisma migrate deploy` | Aplica migrations já existentes (dev, testes e CI; não cria arquivo novo) |
 | `npx prisma migrate status` | Mostra se o banco está atualizado |
@@ -59,7 +59,7 @@ O `.env` é gitignored: **nunca** o commite.
 
 ### Testando na mão pelo Swagger
 
-1. Abra http://localhost:3000/docs
+1. Abra http://localhost:3001/docs
 2. `POST /auth/register` para criar seu usuário (**o primeiro cadastrado vira ADMIN**)
 3. `POST /auth/login` e copie o `accessToken`
 4. Clique em **Authorize** (cadeado no topo) e cole o token
@@ -99,10 +99,10 @@ Detalhes de cada campo estão no Swagger.
 
 ### Para o pessoal do frontend
 
-- A URL da API vem de uma variável (ex.: `NEXT_PUBLIC_API_URL=http://localhost:3000`).
+- A URL da API vem de uma variável (ex.: `NEXT_PUBLIC_API_URL=http://localhost:3001`).
 - Depois do login, guarde o `accessToken` e mande em toda chamada: `Authorization: Bearer <token>`.
 - Resposta `401` significa que o token expirou: mande pra tela de login.
-- O endereço do painel precisa estar no `CORS_ORIGIN` do `.env` do backend (padrão `http://localhost:3001`, então rode o Next na porta 3001).
+- O endereço do painel precisa estar no `CORS_ORIGIN` do `.env` do backend (padrão `http://localhost:3000`, a porta padrão do Next).
 - O formato exato de cada rota está no Swagger (`/docs`).
 
 **Exemplos de dados**

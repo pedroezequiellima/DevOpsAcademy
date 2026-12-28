@@ -62,7 +62,7 @@ Detalhes que importam:
 SECRET=<o WEBHOOK_SECRET do seu .env>
 BODY='{"repository":"terabits/minha-api","branch":"main","imageTag":"ghcr.io/terabits/minha-api:v1"}'
 SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')"
-curl -X POST http://localhost:3000/webhooks/github -H "Content-Type: application/json" \
+curl -X POST http://localhost:3001/webhooks/github -H "Content-Type: application/json" \
   -H "X-Hub-Signature-256: $SIG" --data-raw "$BODY"
 ```
 
@@ -110,6 +110,6 @@ Vocês não precisam fazer nada especial: o rollback chama o mesmo `deploy()` pa
 ## 3. Rodando o próprio backend na VPS
 
 - Health check: `GET /health` responde `200 {"status":"ok"}`.
-- Porta: a variável `PORT` (padrão 3000). A API escuta em `0.0.0.0`.
+- Porta: a variável `PORT` (padrão 3001). A API escuta em `0.0.0.0`.
 - Build: `npm ci && npm run build` e depois `node dist/main.js`.
 - As variáveis obrigatórias estão listadas no `.env.example`. Em produção, gerem valores aleatórios e guardem como secrets, nunca no repositório.

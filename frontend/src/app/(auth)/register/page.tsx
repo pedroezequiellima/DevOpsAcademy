@@ -3,25 +3,37 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ErrorMessage } from "@/components/ui/Feedback";
+import { errorMessage } from "@/services/api";
+import { login, register } from "@/services/platform";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-  const [cargo, setCargo] = useState<"DEV" | "ADMIN">("DEV");
   const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!nome.trim() || !email.trim() || senha.length < 6) {
-      setErro("Preencha nome, e-mail e uma senha com pelo menos 6 caracteres.");
+    if (!nome.trim() || !email.trim() || senha.length < 8) {
+      setErro("Preencha nome, e-mail e uma senha com pelo menos 8 caracteres.");
       return;
     }
 
     setErro("");
-    localStorage.setItem("terabits_token", "mock-jwt-token");
-    router.push("/dashboard");
+    setEnviando(true);
+    try {
+      await register(nome.trim(), email.trim(), senha);
+      await login(email.trim(), senha);
+      setSenha("");
+      router.replace("/dashboard");
+    } catch (error) {
+      setErro(errorMessage(error));
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -86,40 +98,23 @@ export default function RegisterPage() {
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="Mínimo 6 caracteres"
+              placeholder="Mínimo 8 caracteres"
               className="w-full rounded-md border border-neutral-800 bg-black px-3 py-2 text-sm text-white placeholder-neutral-600 outline-none transition focus:border-neutral-500"
             />
           </div>
 
-          <div>
-            <label
-              htmlFor="cargo"
-              className="mb-1.5 block text-xs font-medium text-neutral-300"
-            >
-              Cargo
-            </label>
-            <select
-              id="cargo"
-              value={cargo}
-              onChange={(e) => setCargo(e.target.value as "DEV" | "ADMIN")}
-              className="w-full rounded-md border border-neutral-800 bg-black px-3 py-2 text-sm text-white outline-none transition focus:border-neutral-500"
-            >
-              <option value="DEV">DEV</option>
-              <option value="ADMIN">ADMIN</option>
-            </select>
-          </div>
+          <p className="text-xs text-neutral-500">
+            A primeira conta da plataforma entra como ADMIN. As demais entram como DEV.
+          </p>
 
-          {erro && (
-            <p className="rounded-md border border-red-900 bg-red-950/40 px-3 py-2 text-xs text-red-400">
-              {erro}
-            </p>
-          )}
+          <ErrorMessage>{erro}</ErrorMessage>
 
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-neutral-200"
+            disabled={enviando}
+            className="w-full cursor-pointer disabled:opacity-50 rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-neutral-200"
           >
-            Criar conta
+            {enviando ? "Criando..." : "Criar conta"}
           </button>
         </form>
 

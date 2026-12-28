@@ -3,6 +3,9 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ErrorMessage } from "@/components/ui/Feedback";
+import { errorMessage } from "@/services/api";
+import { createApplication } from "@/services/platform";
 
 export default function NewAppPage() {
   const router = useRouter();
@@ -12,10 +15,11 @@ export default function NewAppPage() {
   const [porta, setPorta] = useState("3000");
   const [dominio, setDominio] = useState("");
   const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!nome.trim() || !repoUrl.trim() || !branch.trim() || !dominio.trim()) {
+    if (!nome.trim() || !repoUrl.trim() || !branch.trim()) {
       setErro("Preencha todos os campos obrigatórios para cadastrar o app.");
       return;
     }
@@ -27,7 +31,27 @@ export default function NewAppPage() {
     }
 
     setErro("");
-    router.push("/dashboard");
+    setEnviando(true);
+    try {
+      const app = await createApplication({
+        name: nome.trim(),
+        repoUrl: repoUrl.trim(),
+        branch: branch.trim(),
+        port: portaNumero,
+        domain: dominio.trim() || null,
+      });
+      // A tela pode ficar guardada pelo Next: limpa para o próximo cadastro.
+      setNome("");
+      setRepoUrl("");
+      setBranch("main");
+      setPorta("3000");
+      setDominio("");
+      router.push(`/apps/${app.id}`);
+    } catch (error) {
+      setErro(errorMessage(error));
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -126,7 +150,7 @@ export default function NewAppPage() {
             htmlFor="dominio"
             className="mb-1.5 block text-xs font-medium text-neutral-300"
           >
-            Domínio desejado (HTTPS automático via Traefik)
+            Domínio desejado (opcional)
           </label>
           <input
             id="dominio"
@@ -138,11 +162,7 @@ export default function NewAppPage() {
           />
         </div>
 
-        {erro && (
-          <p className="rounded-md border border-red-900 bg-red-950/40 px-3 py-2 text-xs text-red-400">
-            {erro}
-          </p>
-        )}
+        <ErrorMessage>{erro}</ErrorMessage>
 
         <div className="flex items-center justify-end gap-3 border-t border-neutral-900 pt-4">
           <Link
@@ -153,9 +173,10 @@ export default function NewAppPage() {
           </Link>
           <button
             type="submit"
-            className="cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-neutral-200"
+            disabled={enviando}
+            className="cursor-pointer disabled:opacity-50 rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-neutral-200"
           >
-            Criar Aplicação
+            {enviando ? "Criando..." : "Criar Aplicação"}
           </button>
         </div>
       </form>

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { clearToken } from "@/services/api";
+import { useUser } from "./AuthGuard";
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard" },
@@ -12,12 +14,11 @@ const navLinks = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const user = useUser();
 
   function handleLogout() {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("terabits_token");
-    }
-    router.push("/login");
+    clearToken();
+    router.replace("/login");
   }
 
   return (
@@ -54,8 +55,11 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
+          <span className="hidden text-xs text-neutral-400 sm:inline-block">
+            {user?.name}
+          </span>
           <span className="hidden rounded-full border border-neutral-800 bg-[#0A0A0A] px-2.5 py-0.5 font-mono text-xs text-neutral-300 sm:inline-block">
-            ADMIN
+            {user?.role}
           </span>
           <button
             type="button"
