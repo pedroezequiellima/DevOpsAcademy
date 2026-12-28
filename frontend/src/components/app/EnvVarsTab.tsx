@@ -9,7 +9,7 @@ import { formatDate } from "@/services/format";
 import { deleteEnvVar, listEnvVars, setEnvVar } from "@/services/platform";
 
 const inputStyle =
-  "rounded-md border border-zinc-700 bg-black px-3 py-2 text-sm text-white placeholder-zinc-500 focus:border-zinc-500 focus:outline-none";
+  "rounded-md border border-neutral-700 bg-black px-3 py-2 text-sm text-white placeholder-neutral-500 focus:border-neutral-500 focus:outline-none";
 
 export function EnvVarsTab({ appId }: { appId: string }) {
   const load = useCallback(() => listEnvVars(appId), [appId]);
@@ -62,7 +62,7 @@ export function EnvVarsTab({ appId }: { appId: string }) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-medium">Variáveis de Ambiente</h2>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-neutral-500">
             Os valores são criptografados e não podem ser vistos depois de salvos. Mudanças
             valem a partir do próximo deploy.
           </p>
@@ -73,7 +73,7 @@ export function EnvVarsTab({ appId }: { appId: string }) {
       {showForm && (
         <form
           onSubmit={handleSave}
-          className="space-y-3 rounded-lg border border-zinc-800 bg-zinc-900 p-4"
+          className="space-y-3 rounded-lg border border-neutral-800 bg-[#0A0A0A] p-4"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input
@@ -115,11 +115,11 @@ export function EnvVarsTab({ appId }: { appId: string }) {
         {envVars?.map((env) => (
           <div
             key={env.id}
-            className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900 px-4 py-3"
+            className="flex items-center justify-between rounded-lg border border-neutral-800 bg-[#0A0A0A] px-4 py-3"
           >
             <div className="flex-1">
-              <p className="font-mono text-sm text-zinc-300">{env.key}</p>
-              <p className="text-xs text-zinc-500">
+              <p className="font-mono text-sm text-neutral-300">{env.key}</p>
+              <p className="text-xs text-neutral-500">
                 •••••••• · atualizada em {formatDate(env.updatedAt)}
               </p>
             </div>

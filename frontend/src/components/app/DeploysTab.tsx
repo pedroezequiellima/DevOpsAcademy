@@ -69,7 +69,7 @@ export function DeploysTab({ appId, deployments, onChange }: DeploysTabProps) {
           placeholder="ghcr.io/terabits/minha-api:3f2a1bc"
           value={imageTag}
           onChange={(e) => setImageTag(e.target.value)}
-          className="flex-1 rounded-md border border-zinc-700 bg-black px-3 py-2 font-mono text-sm text-white placeholder-zinc-500 focus:border-zinc-500 focus:outline-none"
+          className="flex-1 rounded-md border border-neutral-700 bg-black px-3 py-2 font-mono text-sm text-white placeholder-neutral-500 focus:border-neutral-500 focus:outline-none"
         />
         <Button type="submit" disabled={busy}>
           Publicar imagem
@@ -90,11 +90,11 @@ export function DeploysTab({ appId, deployments, onChange }: DeploysTabProps) {
 
       <div className="space-y-3">
         {deployments.map((dep, index) => (
-          <div key={dep.id} className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
+          <div key={dep.id} className="rounded-lg border border-neutral-800 bg-[#0A0A0A] p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="break-all font-mono text-sm text-white">{dep.imageTag}</p>
-                <p className="text-xs text-zinc-400">{formatDate(dep.createdAt)}</p>
+                <p className="text-xs text-neutral-400">{formatDate(dep.createdAt)}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <span

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Logo } from "@/components/ui/Logo";
 import { clearToken } from "@/services/api";
 import { useUser } from "./AuthGuard";
 
@@ -26,7 +27,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <span className="inline-block h-0 w-0 border-x-[7px] border-b-[12px] border-x-transparent border-b-white" />
+            <Logo className="h-4 w-4" />
             <span className="text-sm font-semibold tracking-tight text-white">
               Terabits
             </span>

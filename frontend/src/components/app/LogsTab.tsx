@@ -19,14 +19,14 @@ export function LogsTab({ appId }: { appId: string }) {
         </Button>
       </div>
       <ErrorMessage>{error}</ErrorMessage>
-      <div className="max-h-96 overflow-y-auto rounded-lg border border-zinc-800 bg-black p-4 font-mono text-xs text-zinc-300">
+      <div className="max-h-96 overflow-y-auto rounded-lg border border-neutral-800 bg-black p-4 font-mono text-xs text-neutral-300">
         {data?.lines.map((line, index) => (
           <p key={index} className="whitespace-pre-wrap break-all py-0.5">
             {line}
           </p>
         ))}
-        {data?.lines.length === 0 && <p className="text-zinc-500">Nenhum log disponível.</p>}
-        {!data && !error && <p className="text-zinc-500">Carregando logs...</p>}
+        {data?.lines.length === 0 && <p className="text-neutral-500">Nenhum log disponível.</p>}
+        {!data && !error && <p className="text-neutral-500">Carregando logs...</p>}
       </div>
     </div>
   );

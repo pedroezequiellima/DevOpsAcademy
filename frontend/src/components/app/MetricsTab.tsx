@@ -21,37 +21,37 @@ export function MetricsTab() {
       </p>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-400">CPU</p>
+        <div className="rounded-lg border border-neutral-800 bg-[#0A0A0A] p-4">
+          <p className="text-xs text-neutral-400">CPU</p>
           <p className="mt-1 text-2xl font-semibold text-white">
             {mockMetrics.currentCpu}%
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-neutral-500">
             Limite: {mockMetrics.cpuLimit}%
           </p>
         </div>
-        <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-          <p className="text-xs text-zinc-400">Memória</p>
+        <div className="rounded-lg border border-neutral-800 bg-[#0A0A0A] p-4">
+          <p className="text-xs text-neutral-400">Memória</p>
           <p className="mt-1 text-2xl font-semibold text-white">
             {mockMetrics.currentMemory} MB
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-neutral-500">
             Limite: {mockMetrics.memoryLimit} MB
           </p>
         </div>
       </div>
 
-      <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-        <p className="mb-3 text-sm text-zinc-400">CPU ao longo do tempo (%)</p>
+      <div className="rounded-lg border border-neutral-800 bg-[#0A0A0A] p-4">
+        <p className="mb-3 text-sm text-neutral-400">CPU ao longo do tempo (%)</p>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={mockMetrics.history}>
-            <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
-            <XAxis dataKey="time" stroke="#71717a" fontSize={12} />
-            <YAxis stroke="#71717a" fontSize={12} />
+            <CartesianGrid stroke="#262626" strokeDasharray="3 3" />
+            <XAxis dataKey="time" stroke="#737373" fontSize={12} />
+            <YAxis stroke="#737373" fontSize={12} />
             <Tooltip
               contentStyle={{
-                backgroundColor: "#18181b",
-                border: "1px solid #3f3f46",
+                backgroundColor: "#0a0a0a",
+                border: "1px solid #404040",
                 borderRadius: "8px",
                 color: "#fff",
               }}
@@ -67,17 +67,17 @@ export function MetricsTab() {
         </ResponsiveContainer>
       </div>
 
-      <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4">
-        <p className="mb-3 text-sm text-zinc-400">Memória ao longo do tempo (MB)</p>
+      <div className="rounded-lg border border-neutral-800 bg-[#0A0A0A] p-4">
+        <p className="mb-3 text-sm text-neutral-400">Memória ao longo do tempo (MB)</p>
         <ResponsiveContainer width="100%" height={220}>
           <LineChart data={mockMetrics.history}>
-            <CartesianGrid stroke="#27272a" strokeDasharray="3 3" />
-            <XAxis dataKey="time" stroke="#71717a" fontSize={12} />
-            <YAxis stroke="#71717a" fontSize={12} />
+            <CartesianGrid stroke="#262626" strokeDasharray="3 3" />
+            <XAxis dataKey="time" stroke="#737373" fontSize={12} />
+            <YAxis stroke="#737373" fontSize={12} />
             <Tooltip
               contentStyle={{
-                backgroundColor: "#18181b",
-                border: "1px solid #3f3f46",
+                backgroundColor: "#0a0a0a",
+                border: "1px solid #404040",
                 borderRadius: "8px",
                 color: "#fff",
               }}

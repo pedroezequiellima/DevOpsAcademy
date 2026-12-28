@@ -57,18 +57,18 @@ export default function AppDetailsPage() {
             href={`https://${app.domain}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm text-zinc-400 hover:text-white hover:underline"
+            className="text-sm text-neutral-400 hover:text-white hover:underline"
           >
             https://{app.domain}
           </a>
         )}
-        <p className="mt-1 font-mono text-xs text-zinc-500">
+        <p className="mt-1 font-mono text-xs text-neutral-500">
           {app.repoUrl.replace("https://", "")} · branch {app.branch} · porta {app.port}
         </p>
       </div>
 
       {/* Abas */}
-      <div className="mb-6 border-b border-zinc-800">
+      <div className="mb-6 border-b border-neutral-800">
         <div className="flex gap-6 overflow-x-auto">
           {tabs.map((tab) => (
             <button
@@ -78,7 +78,7 @@ export default function AppDetailsPage() {
               className={`cursor-pointer whitespace-nowrap border-b-2 pb-3 text-sm font-medium transition ${
                 activeTab === tab.id
                   ? "border-white text-white"
-                  : "border-transparent text-zinc-400 hover:text-zinc-200"
+                  : "border-transparent text-neutral-400 hover:text-neutral-200"
               }`}
             >
               {tab.label}
