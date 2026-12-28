@@ -1,0 +1,4 @@
+railway_token  = "seu_token_aqui"
+environment    = "production"
+backend_image  = "ghcr.io/pedroezequiellima/devopsacademy-backend:latest"
+frontend_image = "ghcr.io/pedroezequiellima/devopsacademy-frontend:latest"
