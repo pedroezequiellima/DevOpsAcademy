@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Logo } from "@/components/ui/Logo";
+import { clearToken } from "@/services/api";
+import { useUser } from "./AuthGuard";
 
 const navLinks = [
   { href: "/dashboard", label: "Dashboard" },
@@ -12,12 +15,13 @@ const navLinks = [
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const user = useUser();
+  const links =
+    user?.role === "ADMIN" ? [...navLinks, { href: "/users", label: "Nova conta" }] : navLinks;
 
   function handleLogout() {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("terabits_token");
-    }
-    router.push("/login");
+    clearToken();
+    router.replace("/login");
   }
 
   return (
@@ -25,7 +29,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
         <div className="flex items-center gap-6">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <span className="inline-block h-0 w-0 border-x-[7px] border-b-[12px] border-x-transparent border-b-white" />
+            <Logo className="h-4 w-4" />
             <span className="text-sm font-semibold tracking-tight text-white">
               Terabits
             </span>
@@ -34,7 +38,7 @@ export function Navbar() {
           <span className="text-neutral-700">/</span>
 
           <nav className="flex items-center gap-1">
-            {navLinks.map((link) => {
+            {links.map((link) => {
               const active = pathname === link.href;
               return (
                 <Link
@@ -54,8 +58,11 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
+          <span className="hidden text-xs text-neutral-400 sm:inline-block">
+            {user?.name}
+          </span>
           <span className="hidden rounded-full border border-neutral-800 bg-[#0A0A0A] px-2.5 py-0.5 font-mono text-xs text-neutral-300 sm:inline-block">
-            ADMIN
+            {user?.role}
           </span>
           <button
             type="button"

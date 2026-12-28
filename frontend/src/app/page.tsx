@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/Logo";
 
 export default function Home() {
   return (
@@ -17,13 +18,7 @@ export default function Home() {
       <header className="relative z-10 border-b border-neutral-900/80 bg-black/50 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
           <div className="flex items-center gap-2.5">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              className="h-5 w-5 fill-white"
-            >
-              <path d="M12 2L2 20h20L12 2z" />
-            </svg>
+            <Logo />
             <span className="text-sm font-semibold tracking-tight text-white">
               Terabits
             </span>
@@ -45,7 +40,7 @@ export default function Home() {
           Plataforma de Deploy Terabits
         </div>
 
-        <h1 className="max-w-3xl bg-gradient-to-b from-white via-white to-neutral-500 bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-6xl">
+        <h1 className="max-w-3xl bg-gradient-to-b from-white via-white to-neutral-500 bg-clip-text text-4xl font-semibold leading-tight tracking-tight text-transparent sm:text-6xl sm:leading-tight">
           Implante e gerencie suas aplicações em um só lugar.
         </h1>
 

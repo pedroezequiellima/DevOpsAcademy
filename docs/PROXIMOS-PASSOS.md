@@ -37,7 +37,7 @@ Antes de partir para as outras frentes, fechar a entrega desta dupla:
   docker compose up -d          # Postgres local, se estiver parado
   npm run start:dev
   ```
-  Em `http://localhost:3000/docs`: `POST /auth/register` → `POST /auth/login` →
+  Em `http://localhost:3001/docs`: `POST /auth/register` → `POST /auth/login` →
   `POST /applications` → `PUT /applications/:id/env-vars/:KEY` →
   `POST /applications/:id/deployments` → `POST /applications/:id/rollback` →
   `GET /audit-logs`. Reiniciar a API e confirmar que os dados continuam lá.
@@ -62,7 +62,7 @@ Antes de partir para as outras frentes, fechar a entrega desta dupla:
 Referência: guia **§6** e **§8**; contrato de rotas em
 [backend/README.md](backend/README.md#rotas-da-api) e Swagger `/docs`.
 
-Criar `frontend/` com **Next.js + React + Tailwind CSS**, rodando na **porta 3001**
+Criar `frontend/` com **Next.js + React + Tailwind CSS**, rodando na **porta 3000**
 (padrão do `CORS_ORIGIN` do backend). As 5 telas:
 
 - [ ] **Login / Cadastro** — guardar `accessToken`; redirecionar para login em `401`.

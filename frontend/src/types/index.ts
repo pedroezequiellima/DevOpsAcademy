@@ -1,46 +1,65 @@
+// Mesmos nomes de campos que a API devolve (backend/src/database/entities.ts).
 export type UserRole = "ADMIN" | "DEV";
 
 export interface User {
   id: string;
-  nome: string;
+  name: string;
   email: string;
-  cargo: UserRole;
+  role: UserRole;
+  createdAt: string;
 }
-
-export type AppStatus = "ONLINE" | "BUILDING" | "ERROR";
 
 export interface Application {
   id: string;
-  nome: string;
-  repo_url: string;
+  name: string;
+  repoUrl: string;
   branch: string;
-  porta: number;
-  dominio: string;
-  user_id: string;
-  status?: AppStatus;
+  port: number;
+  domain: string | null;
+  userId: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
+export interface NewApplication {
+  name: string;
+  repoUrl: string;
+  branch: string;
+  port: number;
+  domain: string | null;
+}
+
+/** A API nunca devolve o valor real: `value` vem sempre mascarado. */
 export interface EnvVar {
   id: string;
-  chave: string;
-  valor: string;
-  application_id: string;
+  key: string;
+  value: string;
+  updatedAt: string;
 }
 
-export type DeployStatus = "SUCCESS" | "BUILDING" | "FAILED_TESTS" | "ROLLBACK";
+export type DeploymentStatus = "PENDING" | "SUCCESS" | "FAILED";
 
 export interface Deployment {
   id: string;
-  image_tag: string;
-  status: DeployStatus;
-  data: string;
-  application_id: string;
+  imageTag: string;
+  status: DeploymentStatus;
+  applicationId: string;
+  createdAt: string;
 }
+
+export type AuditAction =
+  | "APP_CREATED"
+  | "APP_UPDATED"
+  | "APP_DELETED"
+  | "ENV_VAR_SET"
+  | "ENV_VAR_DELETED"
+  | "DEPLOY"
+  | "ROLLBACK";
 
 export interface AuditLog {
   id: string;
-  usuario: string;
-  acao: string;
-  detalhes: string;
-  data_hora: string;
+  user: string;
+  action: AuditAction;
+  details: string;
+  createdAt: string;
 }

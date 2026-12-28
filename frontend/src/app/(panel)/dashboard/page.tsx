@@ -2,74 +2,32 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { EmptyState, ErrorMessage } from "@/components/ui/Feedback";
+import { useResource } from "@/hooks/useResource";
+import { appStatus } from "@/services/format";
+import { listApplications, listDeployments } from "@/services/platform";
 
-interface AppItem {
-  id: string;
-  nome: string;
-  repo_url: string;
-  branch: string;
-  porta: number;
-  dominio: string;
-  status: "ONLINE" | "BUILDING" | "ERROR";
+/** Lista as aplicações com a situação do deploy mais recente de cada uma. */
+async function loadApps() {
+  const apps = await listApplications();
+  return Promise.all(
+    apps.map(async (app) => ({
+      ...app,
+      latest: (await listDeployments(app.id))[0]?.status,
+    }))
+  );
 }
-
-const INITIAL_APPS: AppItem[] = [
-  {
-    id: "1",
-    nome: "terabits-api",
-    repo_url: "github.com/terabits/terabits-api",
-    branch: "main",
-    porta: 3001,
-    dominio: "api.terabits.com.br",
-    status: "ONLINE",
-  },
-  {
-    id: "2",
-    nome: "portal-clientes",
-    repo_url: "github.com/terabits/portal-clientes",
-    branch: "production",
-    porta: 3000,
-    dominio: "portal.terabits.com.br",
-    status: "ONLINE",
-  },
-  {
-    id: "3",
-    nome: "worker-faturamento",
-    repo_url: "github.com/terabits/worker-faturamento",
-    branch: "main",
-    porta: 8080,
-    dominio: "billing.terabits.com.br",
-    status: "ERROR",
-  },
-];
-
-const statusConfig = {
-  ONLINE: {
-    label: "Online",
-    dot: "bg-emerald-500",
-    text: "text-emerald-400",
-  },
-  BUILDING: {
-    label: "Building",
-    dot: "bg-amber-400",
-    text: "text-amber-300",
-  },
-  ERROR: {
-    label: "Erro",
-    dot: "bg-red-500",
-    text: "text-red-400",
-  },
-};
 
 export default function DashboardPage() {
   const [busca, setBusca] = useState("");
+  const { data: apps, error } = useResource(loadApps);
 
-  const appsFiltrados = INITIAL_APPS.filter((app) => {
+  const appsFiltrados = (apps ?? []).filter((app) => {
     const termo = busca.toLowerCase();
     return (
-      app.nome.toLowerCase().includes(termo) ||
-      app.dominio.toLowerCase().includes(termo) ||
-      app.repo_url.toLowerCase().includes(termo)
+      app.name.toLowerCase().includes(termo) ||
+      (app.domain ?? "").includes(termo) ||
+      app.repoUrl.toLowerCase().includes(termo)
     );
   });
 
@@ -103,16 +61,20 @@ export default function DashboardPage() {
         />
       </div>
 
-      {appsFiltrados.length === 0 ? (
-        <div className="rounded-xl border border-neutral-800 bg-[#0A0A0A] p-10 text-center">
-          <p className="text-sm text-neutral-400">
-            Nenhuma aplicação encontrada para essa busca.
-          </p>
-        </div>
+      <ErrorMessage>{error}</ErrorMessage>
+
+      {!apps ? (
+        !error && <p className="text-sm text-neutral-400">Carregando aplicações...</p>
+      ) : appsFiltrados.length === 0 ? (
+        <EmptyState>
+          {apps.length === 0
+            ? "Nenhuma aplicação cadastrada ainda. Clique em “+ Novo App” para começar."
+            : "Nenhuma aplicação encontrada para essa busca."}
+        </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {appsFiltrados.map((app) => {
-            const st = statusConfig[app.status];
+            const st = appStatus(app.latest);
             return (
               <div
                 key={app.id}
@@ -124,7 +86,7 @@ export default function DashboardPage() {
                       href={`/apps/${app.id}`}
                       className="text-base font-semibold text-white hover:underline"
                     >
-                      {app.nome}
+                      {app.name}
                     </Link>
 
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-800 bg-black px-2.5 py-0.5 text-xs">
@@ -133,20 +95,24 @@ export default function DashboardPage() {
                     </span>
                   </div>
 
-                  <a
-                    href={`https://${app.dominio}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-block font-mono text-xs text-neutral-400 hover:text-white hover:underline"
-                  >
-                    https://{app.dominio}
-                  </a>
+                  {app.domain ? (
+                    <a
+                      href={`https://${app.domain}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-1 inline-block font-mono text-xs text-neutral-400 hover:text-white hover:underline"
+                    >
+                      https://{app.domain}
+                    </a>
+                  ) : (
+                    <p className="mt-1 text-xs text-neutral-500">Sem domínio</p>
+                  )}
 
                   <div className="mt-4 space-y-1.5 border-t border-neutral-900 pt-3 font-mono text-xs text-neutral-400">
-                    <p className="truncate">{app.repo_url}</p>
+                    <p className="truncate">{app.repoUrl.replace("https://", "")}</p>
                     <p>
                       branch: <span className="text-neutral-200">{app.branch}</span>{" "}
-                      • porta: <span className="text-neutral-200">{app.porta}</span>
+                      • porta: <span className="text-neutral-200">{app.port}</span>
                     </p>
                   </div>
                 </div>

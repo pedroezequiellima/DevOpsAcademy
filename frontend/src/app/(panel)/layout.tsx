@@ -1,13 +1,16 @@
 import { ReactNode, Suspense } from "react";
-import { Navbar } from "../../components/panel/Navbar";
+import { AuthGuard } from "@/components/panel/AuthGuard";
+import { Navbar } from "@/components/panel/Navbar";
 
 export default function PanelLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-black text-neutral-100">
       <Suspense fallback={<div className="h-16 border-b border-neutral-800" />}>
-        <Navbar />
+        <AuthGuard>
+          <Navbar />
+          <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+        </AuthGuard>
       </Suspense>
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
     </div>
   );
 }

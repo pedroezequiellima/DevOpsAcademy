@@ -10,7 +10,7 @@ export const envSchema = z
     NODE_ENV: z
       .enum(['development', 'test', 'production'])
       .default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3001),
 
     // Assina os tokens de login (JWT). Mínimo 32 caracteres.
     // Gere com: openssl rand -hex 32
@@ -31,7 +31,7 @@ export const envSchema = z
       .min(16, 'WEBHOOK_SECRET precisa ter pelo menos 16 caracteres'),
 
     // Origem do frontend (Next.js) liberada no CORS. Várias separadas por vírgula.
-    CORS_ORIGIN: z.string().default('http://localhost:3001'),
+    CORS_ORIGIN: z.string().default('http://localhost:3000'),
 
     // Usada pela camada de banco (Prisma) quando ela for conectada.
     DATABASE_URL: z.string().optional(),

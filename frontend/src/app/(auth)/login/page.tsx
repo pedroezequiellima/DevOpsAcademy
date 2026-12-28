@@ -3,14 +3,19 @@
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ErrorMessage } from "@/components/ui/Feedback";
+import { Logo } from "@/components/ui/Logo";
+import { errorMessage } from "@/services/api";
+import { login } from "@/services/platform";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     if (!email.trim() || !senha.trim()) {
       setErro("Preencha seu e-mail e sua senha para continuar.");
@@ -18,8 +23,16 @@ export default function LoginPage() {
     }
 
     setErro("");
-    localStorage.setItem("terabits_token", "mock-jwt-token");
-    router.push("/dashboard");
+    setEnviando(true);
+    try {
+      await login(email.trim(), senha);
+      setSenha("");
+      router.replace("/dashboard");
+    } catch (error) {
+      setErro(errorMessage(error));
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
@@ -27,7 +40,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-xl border border-neutral-800 bg-[#0A0A0A] p-8">
         <div className="mb-6 flex flex-col items-center text-center">
           <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-800 bg-black">
-            <span className="inline-block h-0 w-0 border-x-[8px] border-b-[14px] border-x-transparent border-b-white" />
+            <Logo />
           </div>
           <h1 className="text-xl font-semibold tracking-tight text-white">
             Entrar na Terabits
@@ -72,17 +85,14 @@ export default function LoginPage() {
             />
           </div>
 
-          {erro && (
-            <p className="rounded-md border border-red-900 bg-red-950/40 px-3 py-2 text-xs text-red-400">
-              {erro}
-            </p>
-          )}
+          <ErrorMessage>{erro}</ErrorMessage>
 
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-neutral-200"
+            disabled={enviando}
+            className="w-full cursor-pointer disabled:opacity-50 rounded-md bg-white px-4 py-2 text-sm font-medium text-black transition hover:bg-neutral-200"
           >
-            Entrar
+            {enviando ? "Entrando..." : "Entrar"}
           </button>
         </form>
 
