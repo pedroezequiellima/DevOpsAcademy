@@ -26,6 +26,10 @@ export const register = (name: string, email: string, password: string) =>
     auth: false,
   });
 
+/** Cadastro feito por um ADMIN logado: funciona mesmo com o cadastro público fechado. */
+export const createUser = (name: string, email: string, password: string) =>
+  apiFetch<User>("/auth/register", { method: "POST", body: { name, email, password } });
+
 export const getMe = () => apiFetch<User>("/auth/me");
 
 // ---------- Aplicações ----------
@@ -36,6 +40,11 @@ export const listApplications = () => apiFetch<Application[]>("/applications");
 export const getApplication = (id: string) => apiFetch<Application>(appPath(id));
 export const createApplication = (data: NewApplication) =>
   apiFetch<Application>("/applications", { method: "POST", body: data });
+export const updateApplication = (id: string, changes: Partial<NewApplication>) =>
+  apiFetch<Application>(appPath(id), { method: "PATCH", body: changes });
+/** Apaga também as variáveis e o histórico de deploys. */
+export const deleteApplication = (id: string) =>
+  apiFetch<void>(appPath(id), { method: "DELETE" });
 
 // ---------- Deploys ----------
 

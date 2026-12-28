@@ -6,18 +6,20 @@ import { DeploysTab } from "@/components/app/DeploysTab";
 import { EnvVarsTab } from "@/components/app/EnvVarsTab";
 import { LogsTab } from "@/components/app/LogsTab";
 import { MetricsTab } from "@/components/app/MetricsTab";
+import { SettingsTab } from "@/components/app/SettingsTab";
 import { ErrorMessage } from "@/components/ui/Feedback";
 import { useResource } from "@/hooks/useResource";
 import { appStatus } from "@/services/format";
 import { getApplication, listDeployments } from "@/services/platform";
 
-type Tab = "deploys" | "env" | "logs" | "metrics";
+type Tab = "deploys" | "env" | "logs" | "metrics" | "settings";
 
 const tabs: { id: Tab; label: string }[] = [
   { id: "deploys", label: "Deploys" },
   { id: "env", label: "Variáveis de Ambiente" },
   { id: "logs", label: "Logs" },
   { id: "metrics", label: "Métricas" },
+  { id: "settings", label: "Configurações" },
 ];
 
 export default function AppDetailsPage() {
@@ -95,6 +97,7 @@ export default function AppDetailsPage() {
       {activeTab === "env" && <EnvVarsTab appId={id} />}
       {activeTab === "logs" && <LogsTab appId={id} />}
       {activeTab === "metrics" && <MetricsTab />}
+      {activeTab === "settings" && <SettingsTab app={app} onChange={reload} />}
     </div>
   );
 }

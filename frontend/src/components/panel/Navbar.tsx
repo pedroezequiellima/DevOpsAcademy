@@ -16,6 +16,8 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const user = useUser();
+  const links =
+    user?.role === "ADMIN" ? [...navLinks, { href: "/users", label: "Nova conta" }] : navLinks;
 
   function handleLogout() {
     clearToken();
@@ -36,7 +38,7 @@ export function Navbar() {
           <span className="text-neutral-700">/</span>
 
           <nav className="flex items-center gap-1">
-            {navLinks.map((link) => {
+            {links.map((link) => {
               const active = pathname === link.href;
               return (
                 <Link

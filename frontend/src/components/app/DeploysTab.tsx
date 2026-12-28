@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { EmptyState, ErrorMessage } from "@/components/ui/Feedback";
+import { EmptyState, ErrorMessage, SuccessMessage } from "@/components/ui/Feedback";
 import { errorMessage } from "@/services/api";
 import { formatDate } from "@/services/format";
 import { deployImage, rollbackTo } from "@/services/platform";
@@ -76,14 +76,7 @@ export function DeploysTab({ appId, deployments, onChange }: DeploysTabProps) {
         </Button>
       </form>
 
-      {message && (
-        <div
-          role="status"
-          className="rounded-md border border-emerald-900 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300"
-        >
-          {message}
-        </div>
-      )}
+      <SuccessMessage>{message}</SuccessMessage>
       <ErrorMessage>{error}</ErrorMessage>
 
       {deployments.length === 0 && <EmptyState>Nenhum deploy realizado ainda.</EmptyState>}
