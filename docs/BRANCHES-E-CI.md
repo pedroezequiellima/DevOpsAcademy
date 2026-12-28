@@ -28,3 +28,4 @@ Em repositório privado no plano Free, o GitHub não aplica o ruleset.
 4. Frontend: lint, testes (se houver) e build
 5. Docker Compose: validação e build
 6. `CI OK`: consolida o resultado
+7. Publicar no GHCR: somente em push na `main`, envia as imagens do backend e do frontend (`latest` e SHA do commit)

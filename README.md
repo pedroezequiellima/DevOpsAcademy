@@ -75,6 +75,7 @@ DevOpsAcademy/
 
 ### Subindo os serviços com Docker
 
+# antes, copie backend/.env.example para backend/.env e troque os segredos
 Na raiz do projeto, execute:
 
 ```bash
@@ -104,15 +105,6 @@ cd frontend
 npm install
 npm run dev
 ```
-# Terraform (opcional)
-
-Estrutura base para a infraestrutura na Railway. Ainda não cria recursos.
-
-1. Copie `terraform.tfvars.example` para `terraform.tfvars`
-2. Preencha `railway_token` com o seu token
-3. Rode `terraform init` e `terraform validate`
-
-Nunca faça commit do `terraform.tfvars` nem dos arquivos de state.
 
 ## 🧪 Qualidade e colaboração
 
@@ -126,7 +118,7 @@ O projeto adota práticas voltadas à qualidade e à organização do trabalho, 
 - Separação das responsabilidades entre frontend, backend, banco e infraestrutura;
 - Documentação dos processos e das decisões técnicas.
 
-Mais detalhes sobre o fluxo de branches e integração contínua estão disponíveis em [BRANCHES-E-CI.md](BRANCHES-E-CI.md).
+Mais detalhes sobre o fluxo de branches e integração contínua estão disponíveis em [BRANCHES-E-CI.md](docs/BRANCHES-E-CI.md).
 
 ## 📚 Contexto acadêmico
 
@@ -137,3 +129,6 @@ Este projeto foi desenvolvido como trabalho de **final de curso do curso de DevO
 - [Guia de arquitetura e contribuição](guia_de_arquitetura_e_contribui_o.md)
 - [Próximos passos](docs/PROXIMOS-PASSOS.md)
 - [Documentação do backend](backend/README.md)
+- [Mapa do projeto](docs/Resumethecode.md)
+- [Branches e CI](docs/BRANCHES-E-CI.md)
+- [Terraform](infra/terraform/README.md)
